@@ -30,4 +30,5 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $input['password'],
         ]);
     }
+
 }

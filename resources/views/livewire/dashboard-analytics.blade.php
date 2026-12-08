@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <!-- Top Filter & Navigation Tabs (6 Modul Sesuai Silabus) -->
+    <!-- Top Filter & Navigation Tabs -->
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
         <div class="flex flex-wrap gap-1.5">
             @php
@@ -9,7 +9,6 @@
                     'traffic'  => 'Traffic Analysis',
                     'supplier' => 'Supplier Analysis',
                     'sender'   => 'Sender Analysis',
-                    'anomaly'  => 'Anomaly Dashboard',
                 ];
             @endphp
 
@@ -22,26 +21,70 @@
                         : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
                 >
                     <span>{{ $label }}</span>
-                    @if ($key === 'anomaly' && $anomalies->count() > 0)
+                </button>
+            @endforeach
+
+            @role('admin')
+                <button
+                    wire:click="setTab('anomaly')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5
+                    {{ $activeTab === 'anomaly'
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
+                >
+                    <span>Anomaly Dashboard</span>
+                    @if ($anomalies->count() > 0)
                         <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">
                             {{ $anomalies->count() }}
                         </span>
                     @endif
                 </button>
-            @endforeach
+
+                <button
+                    wire:click="setTab('audit')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5
+                    {{ $activeTab === 'audit'
+                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
+                >
+                    <span>Manajemen & Audit Login</span>
+                </button>
+            @endrole
         </div>
 
-        <!-- Filter Rentang Waktu -->
-        <div class="flex items-center gap-2">
+        <!-- Filter Rentang Waktu & Aksi Khusus Admin -->
+        <div class="flex flex-wrap items-center gap-2">
             <select wire:model.live="dateRange" class="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200">
                 <option value="24h">24 Jam Terakhir</option>
                 <option value="7d">7 Hari Terakhir</option>
                 <option value="30d">30 Hari Terakhir</option>
             </select>
+
+            @role('admin')
+                <button
+                    wire:click="exportCsv"
+                    class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                    Ekspor CSV
+                </button>
+                <button
+                    type="button"
+                    onclick="window.print()"
+                    class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition cursor-pointer"
+                >
+                    Cetak PDF
+                </button>
+            @else
+                <span class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-medium text-zinc-500">
+                    Mode User (Read-Only)
+                </span>
+            @endrole
         </div>
     </div>
 
-    <!-- 1. TAB OVERVIEW -->
+    <!-- ===================================================================== -->
+    <!-- 1. TAB OVERVIEW                                                       -->
+    <!-- ===================================================================== -->
     @if ($activeTab === 'overview')
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
@@ -102,7 +145,9 @@
         </div>
     @endif
 
-    <!-- 2. TAB REGIONAL ANALYSIS -->
+    <!-- ===================================================================== -->
+    <!-- 2. TAB REGIONAL ANALYSIS (PETA LEAFLET & DRILLDOWN REAKTIF)           -->
+    <!-- ===================================================================== -->
     @if ($activeTab === 'regional')
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
@@ -119,7 +164,7 @@
                 </div>
 
                 <div>
-                    <!-- Pembawa data reaktif (selalu diperbarui Livewire saat drilldown diklik) -->
+                    <!-- Pembawa data JSON reaktif yang selalu diperbarui Livewire -->
                     <div id="province-heatmap-data" data-provinces='@json($provinceHeatmap)' class="hidden"></div>
 
                     <div
@@ -196,7 +241,6 @@
                                     this.markerLayer = L.layerGroup().addTo(this.map);
                                     this.updateMarkers();
 
-                                    // Pantau perubahan data setiap kali tombol drilldown region diklik
                                     const dataEl = document.getElementById('province-heatmap-data');
                                     if (dataEl) {
                                         const observer = new MutationObserver(() => this.updateMarkers());
@@ -278,7 +322,9 @@
         </div>
     @endif
 
-    <!-- 3. TAB TRAFFIC ANALYSIS -->
+    <!-- ===================================================================== -->
+    <!-- 3. TAB TRAFFIC ANALYSIS                                               -->
+    <!-- ===================================================================== -->
     @if ($activeTab === 'traffic')
         <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
@@ -315,7 +361,9 @@
         </div>
     @endif
 
-    <!-- 4. TAB SUPPLIER ANALYSIS -->
+    <!-- ===================================================================== -->
+    <!-- 4. TAB SUPPLIER ANALYSIS                                              -->
+    <!-- ===================================================================== -->
     @if ($activeTab === 'supplier')
         <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
             <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Performa & SLA Gateway Supplier</h3>
@@ -352,7 +400,9 @@
         </div>
     @endif
 
-    <!-- 5. TAB SENDER ANALYSIS -->
+    <!-- ===================================================================== -->
+    <!-- 5. TAB SENDER ANALYSIS                                                -->
+    <!-- ===================================================================== -->
     @if ($activeTab === 'sender')
         <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
             <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Ranking & Distribusi Sender ID (Masking Brand)</h3>
@@ -390,65 +440,137 @@
         </div>
     @endif
 
-    <!-- 6. TAB ANOMALY DASHBOARD -->
-    @if ($activeTab === 'anomaly')
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Deteksi Anomali Trafik & Kegagalan</h3>
-                <p class="text-xs text-zinc-500 mb-4">Rute dengan tingkat kegagalan > 10% atau latensi gateway > 800 ms.</p>
+    <!-- ===================================================================== -->
+    <!-- 6 & 7. TAB KHUSUS ROLE ADMIN (ANOMALY DASHBOARD + AUDIT & USER MGMT)  -->
+    <!-- ===================================================================== -->
+    @role('admin')
+        @if ($activeTab === 'anomaly')
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Deteksi Anomali Trafik & Kegagalan</h3>
+                    <p class="text-xs text-zinc-500 mb-4">Rute dengan tingkat kegagalan > 10% atau latensi gateway > 800 ms.</p>
 
-                @if ($anomalies->isEmpty())
-                    <div class="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-500 text-center">
-                        Tidak ada anomali terdeteksi pada rentang waktu ini. Seluruh jalur normal.
-                    </div>
-                @else
-                    <div class="space-y-3">
-                        @foreach ($anomalies as $item)
-                            <div class="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex items-center justify-between">
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">{{ $item->severity }}</span>
-                                        <span class="text-xs font-bold text-zinc-900 dark:text-white">{{ $item->supplier }} → {{ $item->region }}</span>
+                    @if ($anomalies->isEmpty())
+                        <div class="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-500 text-center">
+                            Tidak ada anomali terdeteksi pada rentang waktu ini. Seluruh jalur normal.
+                        </div>
+                    @else
+                        <div class="space-y-3">
+                            @foreach ($anomalies as $item)
+                                <div class="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex items-center justify-between">
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">{{ $item->severity }}</span>
+                                            <span class="text-xs font-bold text-zinc-900 dark:text-white">{{ $item->supplier }} → {{ $item->region }}</span>
+                                        </div>
+                                        <div class="text-xs text-zinc-500 mt-1">Sender: <strong class="text-zinc-700 dark:text-zinc-300">{{ $item->sender }}</strong> • Latensi: {{ $item->avg_latency }} ms</div>
                                     </div>
-                                    <div class="text-xs text-zinc-500 mt-1">Sender: <strong class="text-zinc-700 dark:text-zinc-300">{{ $item->sender }}</strong> • Latensi: {{ $item->avg_latency }} ms</div>
+                                    <div class="text-right">
+                                        <div class="text-sm font-bold text-rose-500">{{ $item->failure_rate }}% Fail</div>
+                                        <div class="text-[11px] text-zinc-500">{{ number_format($item->failed) }} / {{ number_format($item->total) }}</div>
+                                    </div>
                                 </div>
-                                <div class="text-right">
-                                    <div class="text-sm font-bold text-rose-500">{{ $item->failure_rate }}% Fail</div>
-                                    <div class="text-[11px] text-zinc-500">{{ number_format($item->failed) }} / {{ number_format($item->total) }}</div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+
+                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 text-[10px] font-bold uppercase">Executive Decision Support</span>
+                    <h3 class="mt-3 text-sm font-bold text-zinc-900 dark:text-white">Simulasi What-If Lonjakan Trafik</h3>
+                    <p class="text-xs text-zinc-500 mt-1">Simulasikan kenaikan volume kampanye/OTP untuk menguji ketahanan kapasitas tiap supplier.</p>
+
+                    <div class="mt-5 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+                        <div class="flex justify-between text-xs font-semibold mb-2">
+                            <span>Proyeksi Lonjakan Trafik</span>
+                            <span class="text-indigo-500">+{{ $whatIfGrowth }}%</span>
+                        </div>
+                        <input type="range" min="5" max="150" step="5" wire:model.live="whatIfGrowth" class="w-full accent-indigo-600 cursor-pointer">
+                    </div>
+
+                    <div class="mt-4 space-y-2.5">
+                        @foreach ($supplierStats as $sup)
+                            <div class="p-3 rounded-xl border {{ $sup->is_overloaded ? 'bg-rose-500/10 border-rose-500/30' : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800' }} text-xs flex justify-between items-center">
+                                <div>
+                                    <div class="font-bold">{{ $sup->supplier }}</div>
+                                    <div class="text-[11px] text-zinc-500">Proyeksi: {{ number_format($sup->projected_volume) }} SMS</div>
                                 </div>
+                                <span class="font-bold {{ $sup->is_overloaded ? 'text-rose-500' : 'text-emerald-500' }}">
+                                    {{ $sup->is_overloaded ? 'OVERLOAD SLA' : 'KAPASITAS AMAN' }}
+                                </span>
                             </div>
                         @endforeach
                     </div>
-                @endif
-            </div>
-
-            <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 text-[10px] font-bold uppercase">Executive Decision Support</span>
-                <h3 class="mt-3 text-sm font-bold text-zinc-900 dark:text-white">Simulasi What-If Lonjakan Trafik</h3>
-                <p class="text-xs text-zinc-500 mt-1">Simulasikan kenaikan volume kampanye/OTP untuk menguji ketahanan kapasitas tiap supplier.</p>
-
-                <div class="mt-5 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
-                    <div class="flex justify-between text-xs font-semibold mb-2">
-                        <span>Proyeksi Lonjakan Trafik</span>
-                        <span class="text-indigo-500">+{{ $whatIfGrowth }}%</span>
-                    </div>
-                    <input type="range" min="5" max="150" step="5" wire:model.live="whatIfGrowth" class="w-full accent-indigo-600 cursor-pointer">
                 </div>
+            </div>
+        @endif
 
-                <div class="mt-4 space-y-2.5">
-                    @foreach ($supplierStats as $sup)
-                        <div class="p-3 rounded-xl border {{ $sup->is_overloaded ? 'bg-rose-500/10 border-rose-500/30' : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800' }} text-xs flex justify-between items-center">
-                            <div>
-                                <div class="font-bold">{{ $sup->supplier }}</div>
-                                <div class="text-[11px] text-zinc-500">Proyeksi: {{ number_format($sup->projected_volume) }} SMS</div>
+        @if ($activeTab === 'audit')
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Panel Manajemen Pengguna & Role -->
+                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Manajemen Pengguna & Role RBAC</h3>
+                    <p class="text-xs text-zinc-500 mb-4">Atur hak akses akun antara Admin (penuh) dan User (hanya grafik).</p>
+
+                    <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        @foreach ($usersList as $usr)
+                            @php $currentRole = $usr->roles->first()?->name ?? 'user'; @endphp
+                            <div class="py-3 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-zinc-900 dark:text-white truncate">{{ $usr->name }}</div>
+                                    <div class="text-[11px] text-zinc-500 truncate">{{ $usr->email }}</div>
+                                </div>
+                                <select
+                                    wire:change="updateUserRole({{ $usr->id }}, $event.target.value)"
+                                    class="px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                                >
+                                    <option value="admin" @selected($currentRole === 'admin')>Admin</option>
+                                    <option value="user" @selected($currentRole === 'user')>User</option>
+                                </select>
                             </div>
-                            <span class="font-bold {{ $sup->is_overloaded ? 'text-rose-500' : 'text-emerald-500' }}">
-                                {{ $sup->is_overloaded ? 'OVERLOAD SLA' : 'KAPASITAS AMAN' }}
-                            </span>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
+                </div>
+
+                <!-- Tabel Audit Log Aktivitas Login -->
+                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
+                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Audit Log Aktivitas Login</h3>
+                    <p class="text-xs text-zinc-500 mb-4">Rekaman percobaan masuk (berhasil maupun gagal) secara real-time.</p>
+
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 uppercase">
+                                <th class="py-2.5 px-3">Waktu</th>
+                                <th class="py-2.5 px-3">Email</th>
+                                <th class="py-2.5 px-3">Alamat IP</th>
+                                <th class="py-2.5 px-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                            @forelse ($loginLogs as $log)
+                                <tr>
+                                    <td class="py-2.5 px-3 font-mono text-[11px] text-zinc-500">
+                                        {{ $log->logged_in_at->format('d M Y H:i:s') }}
+                                    </td>
+                                    <td class="py-2.5 px-3 font-semibold text-zinc-800 dark:text-zinc-200">{{ $log->email }}</td>
+                                    <td class="py-2.5 px-3 font-mono text-[11px]">{{ $log->ip_address }}</td>
+                                    <td class="py-2.5 px-3">
+                                        @if ($log->status === 'success')
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-semibold text-[11px]">Berhasil</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 font-semibold text-[11px]">Gagal</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-6 text-center text-zinc-500">Belum ada riwayat login tercatat.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
-        </div>
-    @endif
+        @endif
+    @endrole
 </div>

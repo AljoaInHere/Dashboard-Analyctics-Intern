@@ -547,7 +547,7 @@
                             'iconBg' => 'bg-amber-100 dark:bg-zinc-800',
                             'iconColor' => 'text-amber-600 dark:text-amber-400',
                             'title' => 'Kontrol Akses Berbasis Role',
-                            'desc' => 'Pemisahan hak akses aman untuk Pengguna Umum, Eksekutif, dan Admin IT.',
+                            'desc' => 'Pemisahan hak akses aman untuk User dan Administrator.',
                         ],
                     ] as $card)
                         <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 transition-all duration-200 hover:border-blue-300 dark:hover:border-zinc-700 hover:shadow-md">

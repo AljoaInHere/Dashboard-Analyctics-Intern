@@ -1,12 +1,8 @@
 <x-layouts::app :title="__('Dashboard Analitik SMS A2P')">
     @php
         $user = auth()->user();
-        $roleLabel = $user?->hasRole('admin-it')
-            ? 'Admin IT'
-            : ($user?->hasRole('eksekutif') ? 'Eksekutif' : 'Pengguna Umum');
-        $roleColor = $user?->hasRole('admin-it')
-            ? 'blue'
-            : ($user?->hasRole('eksekutif') ? 'emerald' : 'zinc');
+        $roleLabel = $user?->hasRole('admin') ? 'Administrator' : 'User';
+        $roleColor = $user?->hasRole('admin') ? 'blue' : 'zinc';
     @endphp
 
     <div class="py-6 px-4 sm:px-6 lg:px-8 space-y-6 max-w-7xl mx-auto">
