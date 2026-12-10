@@ -23,11 +23,16 @@
     <head>
         <?php echo $__env->make('partials.head', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
     </head>
-    <body class="min-h-screen bg-slate-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased">
+    <body class="min-h-screen bg-slate-100/80 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased">
+        <?php
+            $currentTab = request()->query('tab', 'overview');
+            $isDashboard = request()->routeIs('dashboard');
+        ?>
+
         <?php ob_start(); ?><ui-sidebar-toggle class="z-20 fixed inset-0 bg-black/10 hidden data-flux-sidebar-on-mobile:not-data-flux-sidebar-collapsed-mobile:block" data-flux-sidebar-backdrop></ui-sidebar-toggle>
 
 <ui-sidebar
-    class="[grid-area:sidebar] z-1 flex flex-col gap-4 [:where(&amp;)]:w-64 p-4 data-flux-sidebar-collapsed-desktop:w-14 data-flux-sidebar-collapsed-desktop:px-2 data-flux-sidebar-collapsed-desktop:cursor-e-resize rtl:data-flux-sidebar-collapsed-desktop:cursor-w-resize max-lg:data-flux-sidebar-cloak:hidden data-flux-sidebar-on-mobile:data-flux-sidebar-collapsed-mobile:-translate-x-full data-flux-sidebar-on-mobile:data-flux-sidebar-collapsed-mobile:rtl:translate-x-full z-20! data-flux-sidebar-on-mobile:start-0! data-flux-sidebar-on-mobile:fixed! data-flux-sidebar-on-mobile:top-0! data-flux-sidebar-on-mobile:min-h-dvh! data-flux-sidebar-on-mobile:max-h-dvh! max-h-dvh overflow-y-auto overscroll-contain border-e border-blue-100/80 bg-white dark:border-zinc-800/80 dark:bg-zinc-900" x-init="$el.classList.add(&#039;transition-transform&#039;)"
+    class="[grid-area:sidebar] z-1 flex flex-col gap-4 [:where(&amp;)]:w-64 p-4 data-flux-sidebar-collapsed-desktop:w-14 data-flux-sidebar-collapsed-desktop:px-2 data-flux-sidebar-collapsed-desktop:cursor-e-resize rtl:data-flux-sidebar-collapsed-desktop:cursor-w-resize max-lg:data-flux-sidebar-cloak:hidden data-flux-sidebar-on-mobile:data-flux-sidebar-collapsed-mobile:-translate-x-full data-flux-sidebar-on-mobile:data-flux-sidebar-collapsed-mobile:rtl:translate-x-full z-20! data-flux-sidebar-on-mobile:start-0! data-flux-sidebar-on-mobile:fixed! data-flux-sidebar-on-mobile:top-0! data-flux-sidebar-on-mobile:min-h-dvh! data-flux-sidebar-on-mobile:max-h-dvh! max-h-dvh overflow-y-auto overscroll-contain border-e border-slate-200/80 bg-white dark:border-zinc-800/80 dark:bg-zinc-900" x-init="$el.classList.add(&#039;transition-transform&#039;)"
      collapsible="mobile"          sticky     x-data
     data-flux-sidebar-cloak
     data-flux-sidebar
@@ -81,25 +86,138 @@
                 <?php if (!function_exists('_6ba671c71474fbc7a2b7a74b0017f943')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/group.blade.php', $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'); require $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'; } ?>
 <?php if (isset($__slots6ba671c71474fbc7a2b7a74b0017f943)) { $__slotsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__slots6ba671c71474fbc7a2b7a74b0017f943; } ?>
 <?php if (isset($__attrs6ba671c71474fbc7a2b7a74b0017f943)) { $__attrsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__attrs6ba671c71474fbc7a2b7a74b0017f943; } ?>
-<?php $__attrs6ba671c71474fbc7a2b7a74b0017f943 = ['heading' => __('Sistem Informasi Eksekutif'),'class' => 'grid']; ?>
+<?php $__attrs6ba671c71474fbc7a2b7a74b0017f943 = ['heading' => __('Menu Analitik Eksekutif'),'class' => 'grid']; ?>
 <?php $__slots6ba671c71474fbc7a2b7a74b0017f943 = []; ?>
 <?php $__blaze->pushData($__attrs6ba671c71474fbc7a2b7a74b0017f943); ?>
 <?php ob_start(); ?>
                     <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
 <?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
 <?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
-<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'chart-pie','href' => route('dashboard'),'current' => request()->routeIs('dashboard'),'wire:navigate' => true]; ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'chart-pie','href' => e(route('dashboard', ['tab' => 'overview'])),'current' => $isDashboard && $currentTab === 'overview','wire:navigate' => true]; ?>
 <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
 <?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
 <?php ob_start(); ?>
-                        <?php echo e(__('Dashboard Analitik')); ?>
-
+                        Ringkasan Eksekutif
                     <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
 <?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
-<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['href', 'current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
 <?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
 <?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
 <?php $__blaze->popData(); ?>
+                    <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'map-pin','href' => e(route('dashboard', ['tab' => 'regional'])),'current' => $isDashboard && $currentTab === 'regional','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                        Analisis Regional
+                    <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                    <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'clock','href' => e(route('dashboard', ['tab' => 'traffic'])),'current' => $isDashboard && $currentTab === 'traffic','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                        Trafik & Jam Sibuk
+                    <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                    <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'server-stack','href' => e(route('dashboard', ['tab' => 'supplier'])),'current' => $isDashboard && $currentTab === 'supplier','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                        Performa Supplier
+                    <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                    <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'identification','href' => e(route('dashboard', ['tab' => 'sender'])),'current' => $isDashboard && $currentTab === 'sender','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                        Sender & Klien
+                    <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                <?php $__slots6ba671c71474fbc7a2b7a74b0017f943['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots6ba671c71474fbc7a2b7a74b0017f943); ?>
+<?php _6ba671c71474fbc7a2b7a74b0017f943($__blaze, $__attrs6ba671c71474fbc7a2b7a74b0017f943, $__slots6ba671c71474fbc7a2b7a74b0017f943, ['heading'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack6ba671c71474fbc7a2b7a74b0017f943)) { $__slots6ba671c71474fbc7a2b7a74b0017f943 = array_pop($__slotsStack6ba671c71474fbc7a2b7a74b0017f943); } ?>
+<?php if (! empty($__attrsStack6ba671c71474fbc7a2b7a74b0017f943)) { $__attrs6ba671c71474fbc7a2b7a74b0017f943 = array_pop($__attrsStack6ba671c71474fbc7a2b7a74b0017f943); } ?>
+<?php $__blaze->popData(); ?>
+
+                <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if (\Illuminate\Support\Facades\Blade::check('role', 'admin')): ?>
+                    <?php if (!function_exists('_6ba671c71474fbc7a2b7a74b0017f943')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/group.blade.php', $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'); require $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'; } ?>
+<?php if (isset($__slots6ba671c71474fbc7a2b7a74b0017f943)) { $__slotsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__slots6ba671c71474fbc7a2b7a74b0017f943; } ?>
+<?php if (isset($__attrs6ba671c71474fbc7a2b7a74b0017f943)) { $__attrsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__attrs6ba671c71474fbc7a2b7a74b0017f943; } ?>
+<?php $__attrs6ba671c71474fbc7a2b7a74b0017f943 = ['heading' => __('Kontrol Administrator'),'class' => 'grid mt-2']; ?>
+<?php $__slots6ba671c71474fbc7a2b7a74b0017f943 = []; ?>
+<?php $__blaze->pushData($__attrs6ba671c71474fbc7a2b7a74b0017f943); ?>
+<?php ob_start(); ?>
+                        <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'exclamation-triangle','href' => e(route('dashboard', ['tab' => 'anomaly'])),'current' => $isDashboard && $currentTab === 'anomaly','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                            Anomali & Simulasi
+                        <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                        <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
+<?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
+<?php $__attrs11e52f5e66c4d22fb14ee764ad120dfe = ['icon' => 'shield-check','href' => e(route('dashboard', ['tab' => 'audit'])),'current' => $isDashboard && $currentTab === 'audit','wire:navigate' => true]; ?>
+<?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
+<?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php ob_start(); ?>
+                            Manajemen & Audit Login
+                        <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
+<?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__slots11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__slotsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php if (! empty($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrs11e52f5e66c4d22fb14ee764ad120dfe = array_pop($__attrsStack11e52f5e66c4d22fb14ee764ad120dfe); } ?>
+<?php $__blaze->popData(); ?>
+                    <?php $__slots6ba671c71474fbc7a2b7a74b0017f943['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
+<?php $__blaze->pushSlots($__slots6ba671c71474fbc7a2b7a74b0017f943); ?>
+<?php _6ba671c71474fbc7a2b7a74b0017f943($__blaze, $__attrs6ba671c71474fbc7a2b7a74b0017f943, $__slots6ba671c71474fbc7a2b7a74b0017f943, ['heading'], [], $__this ?? (isset($this) ? $this : null)); ?>
+<?php if (! empty($__slotsStack6ba671c71474fbc7a2b7a74b0017f943)) { $__slots6ba671c71474fbc7a2b7a74b0017f943 = array_pop($__slotsStack6ba671c71474fbc7a2b7a74b0017f943); } ?>
+<?php if (! empty($__attrsStack6ba671c71474fbc7a2b7a74b0017f943)) { $__attrs6ba671c71474fbc7a2b7a74b0017f943 = array_pop($__attrsStack6ba671c71474fbc7a2b7a74b0017f943); } ?>
+<?php $__blaze->popData(); ?>
+                <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                <?php if (!function_exists('_6ba671c71474fbc7a2b7a74b0017f943')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/group.blade.php', $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'); require $__blaze->compiledPath.'/6ba671c71474fbc7a2b7a74b0017f943.php'; } ?>
+<?php if (isset($__slots6ba671c71474fbc7a2b7a74b0017f943)) { $__slotsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__slots6ba671c71474fbc7a2b7a74b0017f943; } ?>
+<?php if (isset($__attrs6ba671c71474fbc7a2b7a74b0017f943)) { $__attrsStack6ba671c71474fbc7a2b7a74b0017f943[] = $__attrs6ba671c71474fbc7a2b7a74b0017f943; } ?>
+<?php $__attrs6ba671c71474fbc7a2b7a74b0017f943 = ['heading' => __('Preferensi'),'class' => 'grid mt-2']; ?>
+<?php $__slots6ba671c71474fbc7a2b7a74b0017f943 = []; ?>
+<?php $__blaze->pushData($__attrs6ba671c71474fbc7a2b7a74b0017f943); ?>
+<?php ob_start(); ?>
                     <?php if (!function_exists('_11e52f5e66c4d22fb14ee764ad120dfe')) { $__blaze->compile('C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\vendor\livewire\flux\src/../stubs/resources/views/flux/sidebar/item.blade.php', $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'); require $__blaze->compiledPath.'/11e52f5e66c4d22fb14ee764ad120dfe.php'; } ?>
 <?php if (isset($__slots11e52f5e66c4d22fb14ee764ad120dfe)) { $__slotsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__slots11e52f5e66c4d22fb14ee764ad120dfe; } ?>
 <?php if (isset($__attrs11e52f5e66c4d22fb14ee764ad120dfe)) { $__attrsStack11e52f5e66c4d22fb14ee764ad120dfe[] = $__attrs11e52f5e66c4d22fb14ee764ad120dfe; } ?>
@@ -107,8 +225,7 @@
 <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe = []; ?>
 <?php $__blaze->pushData($__attrs11e52f5e66c4d22fb14ee764ad120dfe); ?>
 <?php ob_start(); ?>
-                        <?php echo e(__('Pengaturan Akun')); ?>
-
+                        Pengaturan Akun
                     <?php $__slots11e52f5e66c4d22fb14ee764ad120dfe['slot'] = new \Illuminate\View\ComponentSlot(trim(ob_get_clean()), []); ?>
 <?php $__blaze->pushSlots($__slots11e52f5e66c4d22fb14ee764ad120dfe); ?>
 <?php _11e52f5e66c4d22fb14ee764ad120dfe($__blaze, $__attrs11e52f5e66c4d22fb14ee764ad120dfe, $__slots11e52f5e66c4d22fb14ee764ad120dfe, ['href', 'current', 'wire:navigate'], [], $__this ?? (isset($this) ? $this : null)); ?>
@@ -130,8 +247,8 @@
 <?php echo ltrim(ob_get_clean()); ?>
 
             <div class="px-3 py-2 hidden lg:block">
-                <div class="rounded-xl bg-blue-50/80 dark:bg-zinc-800/80 border border-blue-100 dark:border-zinc-700 p-3 text-xs">
-                    <p class="font-semibold text-navy-900 dark:text-white">PT Triple One Global</p>
+                <div class="rounded-xl bg-indigo-50/70 dark:bg-zinc-800/80 border border-indigo-100 dark:border-zinc-700 p-3 text-xs">
+                    <p class="font-bold text-slate-900 dark:text-white">PT Triple One Global</p>
                     <p class="text-slate-500 dark:text-zinc-400 mt-0.5">SMS A2P Executive Analytics</p>
                 </div>
             </div>
@@ -364,5 +481,4 @@
 <?php echo app('flux')->scripts(); ?>
 
     </body>
-</html>
-<?php /**PATH C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\resources\views/layouts/app/sidebar.blade.php ENDPATH**/ ?>
+</html><?php /**PATH C:\Users\ACER USER\INTERNSHIP TOG\Dashboard-Analyctics-Intern\resources\views/layouts/app/sidebar.blade.php ENDPATH**/ ?>

@@ -31,6 +31,20 @@ return [
     */
 
     'connections' => [
+        'a2p_source' => [
+            'driver' => env('A2P_DB_CONNECTION', 'pgsql'),
+            'host' => env('A2P_DB_HOST', '127.0.0.1'),
+            'port' => env('A2P_DB_PORT', '5533'),
+            'database' => env('A2P_DB_DATABASE', 'a2pcopy'),
+            'username' => env('A2P_DB_USERNAME', 'tog'),
+            'password' => env('A2P_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
 
         'sqlite' => [
             'driver' => 'sqlite',

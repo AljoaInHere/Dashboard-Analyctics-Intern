@@ -1,142 +1,313 @@
 <div class="space-y-6">
-    <!-- Top Filter & Navigation Tabs -->
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white dark:bg-zinc-900 p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
-        <div class="flex flex-wrap gap-1.5">
-            @php
-                $tabs = [
-                    'overview' => 'Overview',
-                    'regional' => 'Regional Analysis',
-                    'traffic'  => 'Traffic Analysis',
-                    'supplier' => 'Supplier Analysis',
-                    'sender'   => 'Sender Analysis',
-                ];
-            @endphp
-
-            @foreach ($tabs as $key => $label)
-                <button
-                    wire:click="setTab('{{ $key }}')"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5
-                    {{ $activeTab === $key
-                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
-                >
-                    <span>{{ $label }}</span>
-                </button>
-            @endforeach
-
-            @role('admin')
-                <button
-                    wire:click="setTab('anomaly')"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5
-                    {{ $activeTab === 'anomaly'
-                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
-                >
-                    <span>Anomaly Dashboard</span>
-                    @if ($anomalies->count() > 0)
-                        <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">
-                            {{ $anomalies->count() }}
-                        </span>
-                    @endif
-                </button>
-
-                <button
-                    wire:click="setTab('audit')"
-                    class="px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-1.5
-                    {{ $activeTab === 'audit'
-                        ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800' }}"
-                >
-                    <span>Manajemen & Audit Login</span>
-                </button>
-            @endrole
-        </div>
-
-        <!-- Filter Rentang Waktu & Aksi Khusus Admin -->
-        <div class="flex flex-wrap items-center gap-2">
-            <select wire:model.live="dateRange" class="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                <option value="24h">24 Jam Terakhir</option>
-                <option value="7d">7 Hari Terakhir</option>
-                <option value="30d">30 Hari Terakhir</option>
-            </select>
-
-            @role('admin')
-                <button
-                    wire:click="exportCsv"
-                    class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
-                >
-                    Ekspor CSV
-                </button>
-                <button
-                    type="button"
-                    onclick="window.print()"
-                    class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition cursor-pointer"
-                >
-                    Cetak PDF
-                </button>
-            @else
-                <span class="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[11px] font-medium text-zinc-500">
-                    Mode User (Read-Only)
+    <!-- Bar Kontrol Filter Multi-Dimensi (Waktu + Region + Supplier) & Ekspor Laporan -->
+    <div class="bg-white dark:bg-zinc-900 px-5 py-4 rounded-2xl border border-slate-200/90 dark:border-zinc-800 shadow-xs space-y-3">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs">
+                <span style="width: 10px; height: 10px; border-radius: 9999px; background-color: #4f46e5; flex-shrink: 0;"></span>
+                <span class="font-bold text-slate-800 dark:text-zinc-100 text-sm">
+                    @php
+                        $pageTitles = [
+                            'overview' => 'Ringkasan Eksekutif & Tren Trafik',
+                            'regional' => 'Sebaran Geografis & Drilldown Wilayah',
+                            'traffic'  => 'Distribusi Beban Per Jam & Analisis Shift',
+                            'supplier' => 'Evaluasi SLA & Performa Vendor Supplier',
+                            'sender'   => 'Peringkat Sender ID & Distribusi Akun Klien',
+                            'anomaly'  => 'Deteksi Anomali Rute & Simulasi Kapasitas',
+                            'audit'    => 'Manajemen Hak Akses RBAC & Audit Log',
+                        ];
+                    @endphp
+                    {{ $pageTitles[$activeTab] ?? 'Dashboard Analitik' }}
                 </span>
-            @endrole
+                <span wire:loading class="text-indigo-600 dark:text-indigo-400 font-semibold animate-pulse">• Memfilter data...</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Filter Multi-Dimensi: Region -->
+                <select
+                    wire:model.live="selectedRegion"
+                    aria-label="Filter Region"
+                    class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer"
+                >
+                    <option value="">Semua Region</option>
+                    @foreach ($availableRegions as $regOpt)
+                        <option value="{{ $regOpt }}">{{ $regOpt }}</option>
+                    @endforeach
+                </select>
+
+                <!-- Filter Multi-Dimensi: Supplier -->
+                <select
+                    wire:model.live="selectedSupplier"
+                    aria-label="Filter Supplier"
+                    class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-700 dark:text-zinc-200 cursor-pointer"
+                >
+                    <option value="">Semua Supplier</option>
+                    @foreach ($availableSuppliers as $supOpt)
+                        <option value="{{ $supOpt }}">{{ $supOpt }}</option>
+                    @endforeach
+                </select>
+
+                <!-- Filter Multi-Dimensi: Rentang Waktu -->
+                <div class="inline-flex rounded-xl bg-slate-100 dark:bg-zinc-950 p-1 border border-slate-200 dark:border-zinc-800 text-xs">
+                    @foreach (['24h' => '24 Jam', '7d' => '7 Hari', '30d' => '30 Hari', 'all' => 'Semua (627rb)'] as $val => $lbl)
+                        <button
+                            type="button"
+                            wire:click="$set('dateRange', '{{ $val }}')"
+                            class="px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer
+                            {{ $dateRange === $val
+                                ? 'bg-indigo-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200' }}"
+                        >
+                            {{ $lbl }}
+                        </button>
+                    @endforeach
+                </div>
+
+                @if ($selectedRegion || $selectedSupplier || $dateRange !== 'all')
+                    <button
+                        type="button"
+                        wire:click="resetAllFilters"
+                        class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-semibold cursor-pointer"
+                    >
+                        Reset Filter ×
+                    </button>
+                @endif
+
+                @role('admin')
+                    <button
+                        wire:click="exportCsv"
+                        style="background-color: #059669; color: #ffffff;"
+                        class="px-3 py-1.5 rounded-xl hover:opacity-90 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                    >
+                        <svg width="15" height="15" style="width: 15px; height: 15px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+                        <span>Ekspor CSV</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="window.print()"
+                        style="background-color: #18181b; color: #ffffff;"
+                        class="px-3 py-1.5 rounded-xl hover:opacity-90 text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                    >
+                        <svg width="15" height="15" style="width: 15px; height: 15px; flex-shrink: 0;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/></svg>
+                        <span>Cetak PDF</span>
+                    </button>
+                @endrole
+            </div>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 1. TAB OVERVIEW                                                       -->
+    <!-- 1. RINGKASAN EKSEKUTIF (KPI + AREA CHART + DONUT + 3 RANKING CARDS)   -->
     <!-- ===================================================================== -->
     @if ($activeTab === 'overview')
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <div class="text-xs font-medium text-zinc-500">Total SMS Traffic</div>
-                <div class="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">{{ number_format($totalTraffic) }}</div>
-                <div class="mt-1 text-xs text-indigo-500">Semua operator & region</div>
+        <!-- 4 Kartu KPI Utama -->
+        <div class="sie-kpi-grid">
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Total Trafik SMS A2P</span>
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">Volume</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ number_format($totalTraffic) }}</div>
+                <div class="mt-2 text-xs text-slate-500 dark:text-zinc-400">
+                    <span class="font-semibold text-indigo-600 dark:text-indigo-400">{{ $regionalSummary->count() }} region</span> • {{ $supplierStats->count() }} supplier aktif
+                </div>
             </div>
-            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <div class="text-xs font-medium text-zinc-500">Delivery Rate</div>
-                <div class="mt-2 text-2xl font-bold text-emerald-500">{{ $deliveryRate }}%</div>
-                <div class="mt-1 text-xs text-zinc-400">{{ number_format($deliveredCount) }} terkirim</div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Delivery Rate (Keberhasilan)</span>
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">SLA</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold num-tabular text-emerald-600 dark:text-emerald-400">{{ $deliveryRate }}%</div>
+                <div class="mt-2.5 w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                    <div class="h-full rounded-full" style="width: {{ min(100, $deliveryRate) }}%; background-color: #10b981;"></div>
+                </div>
+                <div class="mt-1.5 text-xs text-slate-500 dark:text-zinc-400 num-tabular">{{ number_format($deliveredCount) }} pesan terkirim (DELIVRD)</div>
             </div>
-            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <div class="text-xs font-medium text-zinc-500">Peak Hour Window</div>
-                <div class="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">{{ $peakHour }}</div>
-                <div class="mt-1 text-xs text-amber-500">Beban trafik tertinggi</div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Jam Sibuk (Peak Hour)</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[11px] font-bold">UTC</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ $peakHour }}</div>
+                <div class="mt-2 text-xs text-amber-600 dark:text-amber-400 font-medium">Waktu beban puncak pengiriman</div>
             </div>
-            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <div class="text-xs font-medium text-zinc-500">Rata-Rata Latensi</div>
-                <div class="mt-2 text-2xl font-bold text-zinc-900 dark:text-white">{{ $avgLatency }} ms</div>
-                <div class="mt-1 text-xs text-zinc-400">Waktu respons gateway</div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Nomor Penerima Unik</span>
+                    <span class="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-bold">MSISDN</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ number_format($uniqueMsisdn) }}</div>
+                <div class="mt-2 text-xs text-slate-500 dark:text-zinc-400 num-tabular">
+                    Gagal kirim: <span class="text-rose-600 dark:text-rose-400 font-bold">{{ $failureRate }}% ({{ number_format($failedCount) }})</span>
+                </div>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-4">Top Region Berdasarkan Volume</h3>
-                <div class="space-y-3">
-                    @foreach ($regionalSummary->take(5) as $reg)
-                        @php $pct = $totalTraffic > 0 ? round(($reg->total / $totalTraffic) * 100) : 0; @endphp
+        <!-- Baris Grafik Utama: Area Spline Chart (65% Lebar) + Donut Chart (35% Lebar) -->
+        <div class="sie-triple-grid">
+            <!-- Area Spline Chart Tren Volume Trafik (2 Kolom) -->
+            <div class="lg:col-span-2 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs min-w-0">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Tren Pertumbuhan Trafik SMS A2P</h3>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">Perbandingan kurva pesan terkirim (DELIVRD) vs gagal berdasarkan periode waktu.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-semibold self-start">
+                        Kurva Historis
+                    </span>
+                </div>
+
+                @php
+                    $trendLabels = $trafficTrend->pluck('label')->values();
+                    $trendDelivered = $trafficTrend->pluck('delivered')->map(fn ($v) => (int) $v)->values();
+                    $trendFailed = $trafficTrend->pluck('failed')->map(fn ($v) => (int) $v)->values();
+                @endphp
+                <div
+                    wire:key="area-trend-{{ $dateRange }}-{{ $totalTraffic }}"
+                    x-data="{
+                        init() {
+                            if (!window.ApexCharts) return;
+                            const isDark = document.documentElement.classList.contains('dark');
+                            const chart = new ApexCharts(this.$refs.chart, {
+                                chart: { type: 'area', height: 310, width: '100%', toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif', background: 'transparent' },
+                                theme: { mode: isDark ? 'dark' : 'light' },
+                                colors: ['#4f46e5', '#f43f5e'],
+                                stroke: { curve: 'smooth', width: 2.5 },
+                                fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.32, opacityTo: 0.04 } },
+                                dataLabels: { enabled: false },
+                                series: [
+                                    { name: 'Terkirim (DELIVRD)', data: @js($trendDelivered) },
+                                    { name: 'Gagal Kirim', data: @js($trendFailed) }
+                                ],
+                                xaxis: { categories: @js($trendLabels), labels: { style: { fontSize: '11px' } } },
+                                yaxis: { labels: { formatter: (val) => val >= 1000 ? (val/1000).toFixed(0) + 'k' : val } },
+                                grid: { borderColor: isDark ? '#27272a' : '#f1f5f9', strokeDashArray: 4 },
+                                legend: { position: 'top', horizontalAlign: 'right' }
+                            });
+                            chart.render();
+                        }
+                    }"
+                    class="w-full"
+                >
+                    <div x-ref="chart" style="width: 100%; min-height: 310px;"></div>
+                </div>
+            </div>
+
+            <!-- Donut Chart Proporsi Status Pengiriman (1 Kolom) -->
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs flex flex-col justify-between min-w-0">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Proporsi Status Pengiriman</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400">Komposisi status transaksi SMS aktual.</p>
+                </div>
+
+                @php
+                    $statusLabels = $statusBreakdown->pluck('status')->values();
+                    $statusSeries = $statusBreakdown->pluck('total')->map(fn ($v) => (int) $v)->values();
+                @endphp
+                <div
+                    wire:key="donut-status-{{ $dateRange }}-{{ $totalTraffic }}"
+                    x-data="{
+                        init() {
+                            if (!window.ApexCharts) return;
+                            const isDark = document.documentElement.classList.contains('dark');
+                            const chart = new ApexCharts(this.$refs.donut, {
+                                chart: { type: 'donut', height: 290, width: '100%', fontFamily: 'Plus Jakarta Sans, sans-serif', background: 'transparent' },
+                                theme: { mode: isDark ? 'dark' : 'light' },
+                                colors: ['#10b981', '#f43f5e', '#f59e0b', '#8b5cf6', '#64748b'],
+                                labels: @js($statusLabels),
+                                series: @js($statusSeries),
+                                plotOptions: {
+                                    pie: {
+                                        donut: {
+                                            size: '68%',
+                                            labels: {
+                                                show: true,
+                                                total: {
+                                                    show: true,
+                                                    label: 'Total SMS',
+                                                    formatter: () => '{{ number_format($totalTraffic) }}'
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                dataLabels: { enabled: false },
+                                legend: { position: 'bottom', fontSize: '12px' }
+                            });
+                            chart.render();
+                        }
+                    }"
+                    class="w-full my-auto"
+                >
+                    <div x-ref="donut" style="width: 100%; min-height: 290px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 Kolom Ringkasan Eksekutif -->
+        <div class="sie-triple-grid">
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Top 5 Klien (Customer)</h3>
+                    <a href="{{ route('dashboard', ['tab' => 'sender']) }}" wire:navigate class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Detail →</a>
+                </div>
+                <div class="space-y-3.5">
+                    @foreach ($customerStats->take(5) as $cust)
                         <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $reg->region }}</span>
-                                <span class="text-zinc-500">{{ number_format($reg->total) }} ({{ $pct }}%)</span>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-800 dark:text-zinc-200 truncate max-w-[55%]">{{ $cust->customer }}</span>
+                                <span class="text-slate-500 dark:text-zinc-400 num-tabular">
+                                    {{ number_format($cust->total) }} <span class="text-emerald-600 dark:text-emerald-400 font-bold">({{ $cust->delivery_rate }}%)</span>
+                                </span>
                             </div>
-                            <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: {{ $pct }}%"></div>
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                                <div class="h-full rounded-full" style="width: {{ min(100, max(4, $cust->share)) }}%; background-color: #4f46e5;"></div>
                             </div>
                         </div>
                     @endforeach
                 </div>
             </div>
 
-            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-4">Top 5 Sender ID Aktif</h3>
-                <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    @foreach ($senderStats->take(5) as $snd)
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Sebaran Wilayah (Region)</h3>
+                    <a href="{{ route('dashboard', ['tab' => 'regional']) }}" wire:navigate class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Peta →</a>
+                </div>
+                <div class="space-y-3.5">
+                    @foreach ($regionalSummary->take(5) as $reg)
+                        @php $pct = $totalTraffic > 0 ? round(($reg->total / $totalTraffic) * 100, 1) : 0; @endphp
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-800 dark:text-zinc-200">{{ $reg->region }}</span>
+                                <span class="text-slate-500 dark:text-zinc-400 num-tabular">{{ number_format($reg->total) }} ({{ $pct }}%)</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden">
+                                <div class="h-full rounded-full" style="width: {{ min(100, max(4, $pct)) }}%; background-color: #06b6d4;"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Top 5 Sender ID</h3>
+                    <a href="{{ route('dashboard', ['tab' => 'sender']) }}" wire:navigate class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Semua →</a>
+                </div>
+                <div class="divide-y divide-slate-100 dark:divide-zinc-800">
+                    @foreach ($senderStats->take(5) as $idx => $snd)
                         <div class="py-2.5 flex items-center justify-between text-xs">
-                            <span class="font-semibold text-zinc-800 dark:text-zinc-200">{{ $snd->sender }}</span>
-                            <div class="flex items-center gap-4">
-                                <span class="text-zinc-500">{{ number_format($snd->total) }} SMS</span>
-                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 font-semibold">{{ $snd->delivery_rate }}%</span>
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-5 h-5 rounded-md bg-slate-100 dark:bg-zinc-800 text-[11px] font-bold text-slate-500 flex items-center justify-center shrink-0">
+                                    {{ $idx + 1 }}
+                                </span>
+                                <span class="font-semibold text-slate-800 dark:text-zinc-200 truncate">{{ $snd->sender }}</span>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0 num-tabular">
+                                <span class="text-slate-500 dark:text-zinc-400">{{ number_format($snd->total) }}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">{{ $snd->delivery_rate }}%</span>
                             </div>
                         </div>
                     @endforeach
@@ -146,25 +317,24 @@
     @endif
 
     <!-- ===================================================================== -->
-    <!-- 2. TAB REGIONAL ANALYSIS (PETA LEAFLET & DRILLDOWN REAKTIF)           -->
+    <!-- 2. ANALISIS REGIONAL (PETA LEAFLET & DRILLDOWN REAKTIF)               -->
     <!-- ===================================================================== -->
     @if ($activeTab === 'regional')
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+            <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Heatmap Sebaran Trafik Provinsi</h3>
-                        <p class="text-xs text-zinc-500">Intensitas warna menunjukkan kepadatan volume pengiriman SMS A2P.</p>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Heatmap Sebaran Trafik Provinsi</h3>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">Klik marker pada peta atau pilih wilayah di panel kanan untuk melihat detail.</p>
                     </div>
                     @if ($selectedRegion)
-                        <button wire:click="drilldownRegion(null)" class="text-xs px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 cursor-pointer">
+                        <button wire:click="drilldownRegion(null)" class="text-xs px-3 py-1.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 font-semibold cursor-pointer">
                             Reset Filter: {{ $selectedRegion }} ×
                         </button>
                     @endif
                 </div>
 
                 <div>
-                    <!-- Pembawa data JSON reaktif yang selalu diperbarui Livewire -->
                     <div id="province-heatmap-data" data-provinces='@json($provinceHeatmap)' class="hidden"></div>
 
                     <div
@@ -269,22 +439,22 @@
                             }
                         }"
                     >
-                        <div x-ref="mapContainer" class="w-full h-80 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 z-0"></div>
+                        <div x-ref="mapContainer" style="height: 360px;" class="w-full rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 z-0"></div>
                     </div>
                 </div>
 
-                <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
                     @foreach ($provinceHeatmap->take(9) as $prov)
                         @php
                             $heatClass = $prov->volume > 10000
-                                ? 'bg-rose-500/15 border-rose-500/40 text-rose-500'
+                                ? 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
                                 : ($prov->volume > 3000
-                                    ? 'bg-amber-500/15 border-amber-500/40 text-amber-500'
-                                    : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500');
+                                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400');
                         @endphp
                         <div class="p-3 rounded-xl border {{ $heatClass }}">
                             <div class="text-xs font-bold truncate">{{ $prov->province ?? 'Tidak Terpetakan' }}</div>
-                            <div class="mt-1 flex justify-between text-[11px] opacity-90">
+                            <div class="mt-1 flex justify-between text-[11px] num-tabular opacity-90">
                                 <span>{{ number_format($prov->volume) }}</span>
                                 <span>SR: {{ $prov->success_rate }}%</span>
                             </div>
@@ -293,181 +463,433 @@
                 </div>
             </div>
 
-            <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Drilldown Wilayah (Region)</h3>
-                <p class="text-xs text-zinc-500 mb-4">Klik baris region untuk menyaring detail provinsi di sebelah kiri.</p>
+            <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Drilldown Wilayah (Region)</h3>
+                <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4">Klik baris wilayah untuk menyaring detail provinsi di sebelah kiri.</p>
 
                 <div class="space-y-2.5">
                     @foreach ($regionalSummary as $reg)
                         @php $sr = $reg->total > 0 ? round(($reg->delivered / $reg->total) * 100, 1) : 0; @endphp
                         <button
                             wire:click="drilldownRegion('{{ $reg->region }}')"
-                            class="w-full text-left p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between
+                            class="w-full text-left p-4 rounded-xl border transition cursor-pointer flex items-center justify-between
                             {{ $selectedRegion === $reg->region
-                                ? 'bg-indigo-600/15 border-indigo-500 text-indigo-400'
-                                : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 hover:border-indigo-500/50' }}"
+                                ? 'bg-indigo-600/10 border-indigo-500 ring-1 ring-indigo-500/30'
+                                : 'bg-slate-50/70 dark:bg-zinc-950/70 border-slate-200 dark:border-zinc-800 hover:border-indigo-500/50' }}"
                         >
                             <div>
-                                <div class="text-xs font-bold text-zinc-900 dark:text-white">{{ $reg->region }}</div>
-                                <div class="text-[11px] text-zinc-500 mt-0.5">Latensi: {{ $reg->avg_latency }} ms</div>
+                                <div class="text-xs font-bold text-slate-900 dark:text-white">{{ $reg->region }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 num-tabular">
+                                    Gagal: {{ $reg->failure_rate }}% • {{ number_format($reg->unique_msisdn) }} MSISDN
+                                </div>
                             </div>
-                            <div class="text-right">
-                                <div class="text-xs font-bold text-indigo-500">{{ number_format($reg->total) }} SMS</div>
-                                <div class="text-[11px] text-emerald-500">Delivery {{ $sr }}%</div>
+                            <div class="text-right num-tabular">
+                                <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">{{ number_format($reg->total) }} SMS</div>
+                                <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-0.5">Delivery {{ $sr }}%</div>
                             </div>
                         </button>
                     @endforeach
                 </div>
+
+                <!-- Drilldown Top Sender ID pada Wilayah Terpilih -->
+                <div class="mt-6 pt-5 border-t border-slate-200 dark:border-zinc-800">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-300">
+                            Top Sender ID {{ $selectedRegion ? "di {$selectedRegion}" : '(Semua Wilayah)' }}
+                        </h4>
+                        <span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">Drilldown Sender</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 dark:divide-zinc-800 text-xs num-tabular">
+                        @foreach ($senderStats->take(5) as $snd)
+                            <div class="py-2 flex items-center justify-between">
+                                <span class="font-semibold text-slate-800 dark:text-zinc-200 truncate max-w-[55%]">{{ $snd->sender }}</span>
+                                <div class="flex items-center gap-2.5">
+                                    <span class="text-slate-500">{{ number_format($snd->total) }}</span>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">{{ $snd->delivery_rate }}%</span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             </div>
         </div>
     @endif
 
     <!-- ===================================================================== -->
-    <!-- 3. TAB TRAFFIC ANALYSIS                                               -->
+    <!-- 3. TRAFIK & JAM SIBUK (APEXCHARTS STACKED COLUMN CHART 24 JAM)        -->
     <!-- ===================================================================== -->
     @if ($activeTab === 'traffic')
-        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+        @php
+            $shiftMorning = $hourlyTraffic->filter(fn ($r, $h) => $h >= 6 && $h <= 13)->sum('total');
+            $shiftEvening = $hourlyTraffic->filter(fn ($r, $h) => $h >= 14 && $h <= 21)->sum('total');
+            $shiftNight   = $hourlyTraffic->filter(fn ($r, $h) => $h >= 22 || $h <= 5)->sum('total');
+
+            $hourCategories = [];
+            $hourSuccessSeries = [];
+            $hourFailedSeries = [];
+            for ($h = 0; $h < 24; $h++) {
+                $row = $hourlyTraffic->get($h);
+                $vol = $row ? (int) $row->total : 0;
+                $fail = $row ? (int) $row->failed : 0;
+                $hourCategories[] = sprintf('%02d:00', $h);
+                $hourSuccessSeries[] = max(0, $vol - $fail);
+                $hourFailedSeries[] = $fail;
+            }
+        @endphp
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs flex items-center justify-between">
                 <div>
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Distribusi Trafik Per Jam & Analisis Peak Hour</h3>
-                    <p class="text-xs text-zinc-500">Identifikasi jam sibuk pengiriman OTP/Notifikasi A2P sepanjang 24 jam.</p>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Shift Pagi – Siang (06:00 – 13:59)</div>
+                    <div class="mt-1.5 text-2xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ number_format($shiftMorning) }} SMS</div>
                 </div>
-                <div class="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-500">
-                    Peak Hour Terdeteksi: {{ $peakHour }}
-                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 num-tabular text-xs font-bold">
+                    {{ $totalTraffic > 0 ? round(($shiftMorning / $totalTraffic) * 100, 1) : 0 }}%
+                </span>
             </div>
 
-            @php $maxHourVol = max(1, $hourlyTraffic->max('total') ?? 1); @endphp
-            <div class="grid grid-cols-12 sm:grid-cols-24 gap-1.5 items-end h-56 pt-6 border-b border-zinc-200 dark:border-zinc-800 pb-2">
-                @for ($h = 0; $h < 24; $h++)
-                    @php
-                        $row = $hourlyTraffic->get($h);
-                        $vol = $row ? $row->total : 0;
-                        $heightPct = max(4, round(($vol / $maxHourVol) * 100));
-                        $isPeak = ($vol === $maxHourVol && $vol > 0);
-                    @endphp
-                    <div class="flex flex-col items-center justify-end h-full group relative">
-                        <div class="opacity-0 group-hover:opacity-100 absolute -top-7 px-2 py-0.5 rounded bg-zinc-800 text-white text-[10px] whitespace-nowrap pointer-events-none z-10">
-                            {{ sprintf('%02d:00', $h) }} • {{ number_format($vol) }}
-                        </div>
-                        <div
-                            class="w-full rounded-t transition-all {{ $isPeak ? 'bg-amber-500' : 'bg-indigo-600/80 hover:bg-indigo-500' }}"
-                            style="height: {{ $heightPct }}%"
-                        ></div>
-                        <span class="mt-2 text-[10px] text-zinc-500">{{ sprintf('%02d', $h) }}</span>
-                    </div>
-                @endfor
+            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Shift Sore – Malam (14:00 – 21:59)</div>
+                    <div class="mt-1.5 text-2xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ number_format($shiftEvening) }} SMS</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 num-tabular text-xs font-bold">
+                    {{ $totalTraffic > 0 ? round(($shiftEvening / $totalTraffic) * 100, 1) : 0 }}%
+                </span>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Shift Dini Hari (22:00 – 05:59)</div>
+                    <div class="mt-1.5 text-2xl font-extrabold num-tabular text-slate-900 dark:text-white">{{ number_format($shiftNight) }} SMS</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-cyan-50 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 num-tabular text-xs font-bold">
+                    {{ $totalTraffic > 0 ? round(($shiftNight / $totalTraffic) * 100, 1) : 0 }}%
+                </span>
+            </div>
+        </div>
+
+        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Distribusi Trafik Per Jam (Sukses vs Gagal)</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400">Grafik kolom interaktif 24 jam (UTC) untuk mengidentifikasi pola lonjakan SMS.</p>
+                </div>
+                <span class="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-bold text-amber-600 dark:text-amber-400">
+                    Peak Hour: {{ $peakHour }}
+                </span>
+            </div>
+
+            <div
+                wire:key="hourly-col-{{ $dateRange }}-{{ $totalTraffic }}"
+                x-data="{
+                    init() {
+                        if (!window.ApexCharts) return;
+                        const isDark = document.documentElement.classList.contains('dark');
+                        const chart = new ApexCharts(this.$refs.hourlyChart, {
+                            chart: { type: 'bar', stacked: true, height: 350, width: '100%', toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif', background: 'transparent' },
+                            theme: { mode: isDark ? 'dark' : 'light' },
+                            colors: ['#4f46e5', '#f43f5e'],
+                            plotOptions: { bar: { borderRadius: 4, columnWidth: '58%' } },
+                            dataLabels: { enabled: false },
+                            series: [
+                                { name: 'Sukses (DELIVRD)', data: @js($hourSuccessSeries) },
+                                { name: 'Gagal Kirim', data: @js($hourFailedSeries) }
+                            ],
+                            xaxis: { categories: @js($hourCategories), labels: { style: { fontSize: '11px' } } },
+                            yaxis: { labels: { formatter: (val) => val >= 1000 ? (val/1000).toFixed(0) + 'k' : val } },
+                            grid: { borderColor: isDark ? '#27272a' : '#f1f5f9', strokeDashArray: 4 },
+                            legend: { position: 'top', horizontalAlign: 'right' }
+                        });
+                        chart.render();
+                    }
+                }"
+                class="w-full"
+            >
+                <div x-ref="hourlyChart" style="width: 100%; min-height: 350px;"></div>
             </div>
         </div>
     @endif
 
     <!-- ===================================================================== -->
-    <!-- 4. TAB SUPPLIER ANALYSIS                                              -->
+    <!-- 4. PERFORMA SUPPLIER (MIXED CHART + INTERACTIVE SLA TABLE)            -->
     <!-- ===================================================================== -->
     @if ($activeTab === 'supplier')
-        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
-            <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Performa & SLA Gateway Supplier</h3>
-            <p class="text-xs text-zinc-500 mb-5">Perbandingan rasio keberhasilan kirim dan kecepatan latensi tiap vendor telko.</p>
+        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+            <div class="mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Perbandingan Volume & Delivery Rate Supplier</h3>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Visualisasi beban trafik (batang) dan rasio keberhasilan SLA (garis) per vendor.</p>
+            </div>
 
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 uppercase">
-                        <th class="py-3 px-4">Supplier / Vendor</th>
-                        <th class="py-3 px-4">Total Trafik</th>
-                        <th class="py-3 px-4">Delivered</th>
-                        <th class="py-3 px-4">Failed</th>
-                        <th class="py-3 px-4">Delivery Rate</th>
-                        <th class="py-3 px-4">Avg Latency</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    @foreach ($supplierStats as $sup)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-950/60">
-                            <td class="py-3.5 px-4 font-bold text-zinc-900 dark:text-white">{{ $sup->supplier }}</td>
-                            <td class="py-3.5 px-4">{{ number_format($sup->total) }}</td>
-                            <td class="py-3.5 px-4 text-emerald-500">{{ number_format($sup->delivered) }}</td>
-                            <td class="py-3.5 px-4 text-rose-500">{{ number_format($sup->failed) }}</td>
-                            <td class="py-3.5 px-4">
-                                <span class="px-2.5 py-1 rounded-full font-semibold {{ $sup->delivery_rate >= 95 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500' }}">
-                                    {{ $sup->delivery_rate }}%
-                                </span>
-                            </td>
-                            <td class="py-3.5 px-4 font-mono">{{ $sup->avg_latency }} ms</td>
+            @php
+                $supNames = $supplierStats->pluck('supplier')->values();
+                $supTotals = $supplierStats->pluck('total')->map(fn ($v) => (int) $v)->values();
+                $supRates = $supplierStats->pluck('delivery_rate')->map(fn ($v) => (float) $v)->values();
+            @endphp
+            <div
+                wire:key="supplier-mixed-{{ $dateRange }}-{{ $totalTraffic }}"
+                x-data="{
+                    init() {
+                        if (!window.ApexCharts) return;
+                        const isDark = document.documentElement.classList.contains('dark');
+                        const chart = new ApexCharts(this.$refs.supChart, {
+                            chart: { type: 'line', height: 300, width: '100%', toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif', background: 'transparent' },
+                            theme: { mode: isDark ? 'dark' : 'light' },
+                            colors: ['#4f46e5', '#10b981'],
+                            stroke: { width: [0, 3], curve: 'smooth' },
+                            plotOptions: { bar: { borderRadius: 6, columnWidth: '42%' } },
+                            series: [
+                                { name: 'Total Trafik SMS', type: 'column', data: @js($supTotals) },
+                                { name: 'Delivery Rate (%)', type: 'line', data: @js($supRates) }
+                            ],
+                            xaxis: { categories: @js($supNames) },
+                            yaxis: [
+                                { title: { text: 'Volume SMS' }, labels: { formatter: (v) => v >= 1000 ? (v/1000).toFixed(0) + 'k' : v } },
+                                { opposite: true, min: 0, max: 100, title: { text: 'Delivery Rate (%)' } }
+                            ],
+                            grid: { borderColor: isDark ? '#27272a' : '#f1f5f9', strokeDashArray: 4 }
+                        });
+                        chart.render();
+                    }
+                }"
+                class="w-full"
+            >
+                <div x-ref="supChart" style="width: 100%; min-height: 300px;"></div>
+            </div>
+        </div>
+
+        <div
+            x-data="{ search: '', onlyDegraded: false }"
+            class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs"
+        >
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Rincian Metrik SLA Gateway Supplier</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400">Gunakan pencarian atau filter untuk mengevaluasi performa tiap vendor.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <input
+                        type="text"
+                        x-model="search"
+                        placeholder="Cari nama supplier..."
+                        class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs focus:outline-none focus:border-indigo-500"
+                    >
+                    <button
+                        type="button"
+                        @click="onlyDegraded = !onlyDegraded"
+                        :class="onlyDegraded ? 'bg-rose-500 text-white border-rose-500' : 'bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800'"
+                        class="px-3.5 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer"
+                    >
+                        Filter SLA < 95%
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500 uppercase bg-slate-50/70 dark:bg-zinc-950/60">
+                            <th class="py-3.5 px-4">Supplier / Vendor</th>
+                            <th class="py-3.5 px-4">Sender Aktif</th>
+                            <th class="py-3.5 px-4">Total Trafik</th>
+                            <th class="py-3.5 px-4">Delivered</th>
+                            <th class="py-3.5 px-4">Failed</th>
+                            <th class="py-3.5 px-4">Delivery Rate</th>
+                            <th class="py-3.5 px-4">Failure Rate</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-zinc-800 num-tabular">
+                        @foreach ($supplierStats as $sup)
+                            <tr
+                                x-show="('{{ strtolower($sup->supplier) }}'.includes(search.toLowerCase())) && (!onlyDegraded || {{ $sup->delivery_rate }} < 95)"
+                                class="hover:bg-slate-50 dark:hover:bg-zinc-950/60 transition-colors"
+                            >
+                                <td class="py-4 px-4 font-bold text-slate-900 dark:text-white">{{ $sup->supplier }}</td>
+                                <td class="py-4 px-4 text-slate-500">{{ number_format($sup->unique_senders ?? 0) }} ID</td>
+                                <td class="py-4 px-4 font-semibold">{{ number_format($sup->total) }}</td>
+                                <td class="py-4 px-4 text-emerald-600 dark:text-emerald-400 font-medium">{{ number_format($sup->delivered) }}</td>
+                                <td class="py-4 px-4 text-rose-600 dark:text-rose-400 font-medium">{{ number_format($sup->failed) }}</td>
+                                <td class="py-4 px-4">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-20 h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                                            <div class="h-full" style="width: {{ min(100, $sup->delivery_rate) }}%; background-color: {{ $sup->delivery_rate >= 95 ? '#10b981' : '#f59e0b' }};"></div>
+                                        </div>
+                                        <span class="px-2.5 py-0.5 rounded-full font-bold {{ $sup->delivery_rate >= 95 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400' }}">
+                                            {{ $sup->delivery_rate }}%
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 {{ $sup->failure_rate > 5 ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500' }}">
+                                    {{ $sup->failure_rate }}%
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     @endif
 
     <!-- ===================================================================== -->
-    <!-- 5. TAB SENDER ANALYSIS                                                -->
+    <!-- 5. SENDER & KLIEN (HORIZONTAL BAR CHART + RANKING TABLE)              -->
     <!-- ===================================================================== -->
     @if ($activeTab === 'sender')
-        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
-            <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Ranking & Distribusi Sender ID (Masking Brand)</h3>
-            <p class="text-xs text-zinc-500 mb-5">Analisis pangsa trafik dan tingkat keberhasilan pengiriman per identitas pengirim.</p>
+        <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+            <div class="mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Grafik Top 10 Sender ID Berdasarkan Volume</h3>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Perbandingan volume pengiriman antar brand/masking pengirim utama.</p>
+            </div>
 
-            <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                    <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 uppercase">
-                        <th class="py-3 px-4">Rank</th>
-                        <th class="py-3 px-4">Sender ID</th>
-                        <th class="py-3 px-4">Volume SMS</th>
-                        <th class="py-3 px-4">Traffic Share</th>
-                        <th class="py-3 px-4">Delivery Rate</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    @foreach ($senderStats as $index => $snd)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-950/60">
-                            <td class="py-3.5 px-4 font-bold text-zinc-400">#{{ $index + 1 }}</td>
-                            <td class="py-3.5 px-4 font-bold text-indigo-500">{{ $snd->sender }}</td>
-                            <td class="py-3.5 px-4">{{ number_format($snd->total) }}</td>
-                            <td class="py-3.5 px-4">
-                                <div class="flex items-center gap-2">
-                                    <div class="w-24 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                                        <div class="h-full bg-indigo-500" style="width: {{ min(100, $snd->share) }}%"></div>
-                                    </div>
-                                    <span>{{ $snd->share }}%</span>
-                                </div>
-                            </td>
-                            <td class="py-3.5 px-4 font-semibold text-emerald-500">{{ $snd->delivery_rate }}%</td>
-                        </tr>
+            @php
+                $topSenders = $senderStats->take(10);
+                $sndLabels = $topSenders->pluck('sender')->values();
+                $sndVolumes = $topSenders->pluck('total')->map(fn ($v) => (int) $v)->values();
+            @endphp
+            <div
+                wire:key="sender-hbar-{{ $dateRange }}-{{ $totalTraffic }}"
+                x-data="{
+                    init() {
+                        if (!window.ApexCharts) return;
+                        const isDark = document.documentElement.classList.contains('dark');
+                        const chart = new ApexCharts(this.$refs.sndChart, {
+                            chart: { type: 'bar', height: 310, width: '100%', toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif', background: 'transparent' },
+                            theme: { mode: isDark ? 'dark' : 'light' },
+                            colors: ['#6366f1'],
+                            plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '62%' } },
+                            dataLabels: { enabled: true, formatter: (v) => Number(v).toLocaleString(), style: { fontSize: '11px' } },
+                            series: [{ name: 'Total SMS', data: @js($sndVolumes) }],
+                            xaxis: { categories: @js($sndLabels), labels: { formatter: (v) => v >= 1000 ? (v/1000).toFixed(0) + 'k' : v } },
+                            grid: { borderColor: isDark ? '#27272a' : '#f1f5f9', strokeDashArray: 4 }
+                        });
+                        chart.render();
+                    }
+                }"
+                class="w-full"
+            >
+                <div x-ref="sndChart" style="width: 100%; min-height: 310px;"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div
+                x-data="{ senderQuery: '' }"
+                class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs"
+            >
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Tabel Ranking Sender ID</h3>
+                        <p class="text-xs text-slate-500 dark:text-zinc-400">Top 15 identitas pengirim berdasarkan pangsa trafik.</p>
+                    </div>
+                    <input
+                        type="text"
+                        x-model="senderQuery"
+                        placeholder="Cari Sender ID..."
+                        class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs focus:outline-none focus:border-indigo-500"
+                    >
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500 uppercase bg-slate-50/70 dark:bg-zinc-950/60">
+                                <th class="py-3 px-4">Rank</th>
+                                <th class="py-3 px-4">Sender ID</th>
+                                <th class="py-3 px-4">Volume SMS</th>
+                                <th class="py-3 px-4">Traffic Share</th>
+                                <th class="py-3 px-4">Delivery Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-zinc-800 num-tabular">
+                            @foreach ($senderStats as $index => $snd)
+                                <tr
+                                    x-show="'{{ strtolower($snd->sender) }}'.includes(senderQuery.toLowerCase())"
+                                    class="hover:bg-slate-50 dark:hover:bg-zinc-950/60"
+                                >
+                                    <td class="py-3.5 px-4 font-bold text-slate-400">#{{ $index + 1 }}</td>
+                                    <td class="py-3.5 px-4 font-bold text-indigo-600 dark:text-indigo-400">{{ $snd->sender }}</td>
+                                    <td class="py-3.5 px-4">{{ number_format($snd->total) }}</td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-24 h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                                                <div class="h-full" style="width: {{ min(100, $snd->share) }}%; background-color: #4f46e5;"></div>
+                                            </div>
+                                            <span>{{ $snd->share }}%</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-bold text-emerald-600 dark:text-emerald-400">{{ $snd->delivery_rate }}%</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Distribusi Akun Klien (Customer)</h3>
+                <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4">Perbandingan volume dan tingkat keberhasilan per akun pelanggan A2P.</p>
+
+                <div class="space-y-3 num-tabular">
+                    @foreach ($customerStats as $cust)
+                        <div class="p-4 rounded-xl bg-slate-50/80 dark:bg-zinc-950/80 border border-slate-200/80 dark:border-zinc-800">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-bold text-slate-900 dark:text-white">{{ $cust->customer }}</span>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
+                                    Delivery {{ $cust->delivery_rate }}%
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400 mb-2">
+                                <span>Total: {{ number_format($cust->total) }} ({{ $cust->share }}%)</span>
+                                <span class="text-rose-600 dark:text-rose-400 font-medium">Gagal: {{ number_format($cust->failed) }}</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                                <div class="h-full rounded-full" style="width: {{ min(100, max(3, $cust->share)) }}%; background-color: #4f46e5;"></div>
+                            </div>
+                        </div>
                     @endforeach
-                </tbody>
-            </table>
+                </div>
+            </div>
         </div>
     @endif
 
     <!-- ===================================================================== -->
-    <!-- 6 & 7. TAB KHUSUS ROLE ADMIN (ANOMALY DASHBOARD + AUDIT & USER MGMT)  -->
+    <!-- 6 & 7. TAB KHUSUS ADMIN (ANOMALI & SIMULASI + RBAC & AUDIT LOGIN)     -->
     <!-- ===================================================================== -->
     @role('admin')
         @if ($activeTab === 'anomaly')
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Deteksi Anomali Trafik & Kegagalan</h3>
-                    <p class="text-xs text-zinc-500 mb-4">Rute dengan tingkat kegagalan > 10% atau latensi gateway > 800 ms.</p>
+                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">Deteksi Anomali Trafik & Kegagalan</h3>
+                            <p class="text-xs text-slate-500 dark:text-zinc-400">Rute dengan tingkat kegagalan (UNDELIV, REJECTD, EXPIRED, BAD) > 10%.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold">
+                            {{ $anomalies->count() }} Alert
+                        </span>
+                    </div>
 
                     @if ($anomalies->isEmpty())
-                        <div class="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-500 text-center">
+                        <div class="p-6 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-600 dark:text-emerald-400 text-center font-medium">
                             Tidak ada anomali terdeteksi pada rentang waktu ini. Seluruh jalur normal.
                         </div>
                     @else
-                        <div class="space-y-3">
+                        <div class="space-y-3 num-tabular">
                             @foreach ($anomalies as $item)
-                                <div class="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex items-center justify-between">
-                                    <div>
-                                        <div class="flex items-center gap-2">
+                                <div class="p-4 rounded-xl bg-rose-500/5 border border-rose-500/25 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
                                             <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">{{ $item->severity }}</span>
-                                            <span class="text-xs font-bold text-zinc-900 dark:text-white">{{ $item->supplier }} → {{ $item->region }}</span>
+                                            <span class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $item->supplier }} → {{ $item->region }}</span>
                                         </div>
-                                        <div class="text-xs text-zinc-500 mt-1">Sender: <strong class="text-zinc-700 dark:text-zinc-300">{{ $item->sender }}</strong> • Latensi: {{ $item->avg_latency }} ms</div>
+                                        <div class="text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                                            Sender: <strong class="text-slate-700 dark:text-zinc-300">{{ $item->sender }}</strong>
+                                            • Status Error Dominan: <span class="font-bold text-rose-600 dark:text-rose-400">{{ $item->dominant_error ?? 'UNDELIV' }}</span>
+                                        </div>
                                     </div>
-                                    <div class="text-right">
-                                        <div class="text-sm font-bold text-rose-500">{{ $item->failure_rate }}% Fail</div>
-                                        <div class="text-[11px] text-zinc-500">{{ number_format($item->failed) }} / {{ number_format($item->total) }}</div>
+                                    <div class="text-right shrink-0">
+                                        <div class="text-sm font-extrabold text-rose-600 dark:text-rose-400">{{ $item->failure_rate }}% Gagal</div>
+                                        <div class="text-xs text-slate-500 dark:text-zinc-400">{{ number_format($item->failed) }} / {{ number_format($item->total) }}</div>
                                     </div>
                                 </div>
                             @endforeach
@@ -475,29 +897,38 @@
                     @endif
                 </div>
 
-                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                    <span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-500 text-[10px] font-bold uppercase">Executive Decision Support</span>
-                    <h3 class="mt-3 text-sm font-bold text-zinc-900 dark:text-white">Simulasi What-If Lonjakan Trafik</h3>
-                    <p class="text-xs text-zinc-500 mt-1">Simulasikan kenaikan volume kampanye/OTP untuk menguji ketahanan kapasitas tiap supplier.</p>
+                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold uppercase">Executive Decision Support</span>
+                    <h3 class="mt-3 text-base font-bold text-slate-900 dark:text-white">Simulasi What-If Lonjakan Trafik</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Simulasikan kenaikan volume kampanye/OTP untuk menguji ketahanan kapasitas tiap supplier.</p>
 
-                    <div class="mt-5 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800">
+                    <div class="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800">
                         <div class="flex justify-between text-xs font-semibold mb-2">
                             <span>Proyeksi Lonjakan Trafik</span>
-                            <span class="text-indigo-500">+{{ $whatIfGrowth }}%</span>
+                            <span class="text-indigo-600 dark:text-indigo-400 font-bold">+{{ $whatIfGrowth }}%</span>
                         </div>
                         <input type="range" min="5" max="150" step="5" wire:model.live="whatIfGrowth" class="w-full accent-indigo-600 cursor-pointer">
                     </div>
 
-                    <div class="mt-4 space-y-2.5">
+                    <div class="mt-4 space-y-3 num-tabular">
                         @foreach ($supplierStats as $sup)
-                            <div class="p-3 rounded-xl border {{ $sup->is_overloaded ? 'bg-rose-500/10 border-rose-500/30' : 'bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800' }} text-xs flex justify-between items-center">
-                                <div>
-                                    <div class="font-bold">{{ $sup->supplier }}</div>
-                                    <div class="text-[11px] text-zinc-500">Proyeksi: {{ number_format($sup->projected_volume) }} SMS</div>
+                            @php
+                                $utilPct = $sup->capacity_limit > 0 ? min(100, round(($sup->projected_volume / $sup->capacity_limit) * 100)) : 0;
+                            @endphp
+                            <div class="p-3.5 rounded-xl border {{ $sup->is_overloaded ? 'bg-rose-500/10 border-rose-500/30' : 'bg-slate-50 dark:bg-zinc-950 border-slate-200 dark:border-zinc-800' }} text-xs">
+                                <div class="flex justify-between items-center mb-1.5">
+                                    <span class="font-bold text-slate-900 dark:text-white">{{ $sup->supplier }}</span>
+                                    <span class="font-bold {{ $sup->is_overloaded ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400' }}">
+                                        {{ $sup->is_overloaded ? 'OVERLOAD SLA' : 'KAPASITAS AMAN' }}
+                                    </span>
                                 </div>
-                                <span class="font-bold {{ $sup->is_overloaded ? 'text-rose-500' : 'text-emerald-500' }}">
-                                    {{ $sup->is_overloaded ? 'OVERLOAD SLA' : 'KAPASITAS AMAN' }}
-                                </span>
+                                <div class="flex justify-between text-[11px] text-slate-500 dark:text-zinc-400 mb-1.5">
+                                    <span>Proyeksi: {{ number_format($sup->projected_volume) }}</span>
+                                    <span>Batas: {{ number_format($sup->capacity_limit) }}</span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+                                    <div class="h-full" style="width: {{ $utilPct }}%; background-color: {{ $sup->is_overloaded ? '#f43f5e' : '#10b981' }};"></div>
+                                </div>
                             </div>
                         @endforeach
                     </div>
@@ -507,22 +938,21 @@
 
         @if ($activeTab === 'audit')
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Panel Manajemen Pengguna & Role -->
-                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Manajemen Pengguna & Role RBAC</h3>
-                    <p class="text-xs text-zinc-500 mb-4">Atur hak akses akun antara Admin (penuh) dan User (hanya grafik).</p>
+                <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Manajemen Pengguna & Role RBAC</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4">Atur hak akses akun antara Admin (penuh) dan User (hanya grafik).</p>
 
-                    <div class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    <div class="divide-y divide-slate-100 dark:divide-zinc-800">
                         @foreach ($usersList as $usr)
                             @php $currentRole = $usr->roles->first()?->name ?? 'user'; @endphp
                             <div class="py-3 flex items-center justify-between gap-2 text-xs">
                                 <div class="min-w-0">
-                                    <div class="font-bold text-zinc-900 dark:text-white truncate">{{ $usr->name }}</div>
-                                    <div class="text-[11px] text-zinc-500 truncate">{{ $usr->email }}</div>
+                                    <div class="font-bold text-slate-900 dark:text-white truncate">{{ $usr->name }}</div>
+                                    <div class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{{ $usr->email }}</div>
                                 </div>
                                 <select
                                     wire:change="updateUserRole({{ $usr->id }}, $event.target.value)"
-                                    class="px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold"
+                                    class="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-semibold cursor-pointer"
                                 >
                                     <option value="admin" @selected($currentRole === 'admin')>Admin</option>
                                     <option value="user" @selected($currentRole === 'user')>User</option>
@@ -532,39 +962,38 @@
                     </div>
                 </div>
 
-                <!-- Tabel Audit Log Aktivitas Login -->
-                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-white mb-1">Audit Log Aktivitas Login</h3>
-                    <p class="text-xs text-zinc-500 mb-4">Rekaman percobaan masuk (berhasil maupun gagal) secara real-time.</p>
+                <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 shadow-xs overflow-x-auto">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">Audit Log Aktivitas Login</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mb-4">Rekaman percobaan masuk (berhasil maupun gagal) secara real-time.</p>
 
                     <table class="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr class="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 uppercase">
-                                <th class="py-2.5 px-3">Waktu</th>
-                                <th class="py-2.5 px-3">Email</th>
-                                <th class="py-2.5 px-3">Alamat IP</th>
-                                <th class="py-2.5 px-3">Status</th>
+                            <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500 uppercase bg-slate-50/70 dark:bg-zinc-950/60">
+                                <th class="py-3 px-4">Waktu</th>
+                                <th class="py-3 px-4">Email</th>
+                                <th class="py-3 px-4">Alamat IP</th>
+                                <th class="py-3 px-4">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <tbody class="divide-y divide-slate-100 dark:divide-zinc-800 num-tabular">
                             @forelse ($loginLogs as $log)
                                 <tr>
-                                    <td class="py-2.5 px-3 font-mono text-[11px] text-zinc-500">
-                                        {{ $log->logged_in_at->format('d M Y H:i:s') }}
+                                    <td class="py-3 px-4 text-slate-500 dark:text-zinc-400">
+                                        {{ \Carbon\Carbon::parse($log->logged_in_at)->format('d M Y H:i:s') }}
                                     </td>
-                                    <td class="py-2.5 px-3 font-semibold text-zinc-800 dark:text-zinc-200">{{ $log->email }}</td>
-                                    <td class="py-2.5 px-3 font-mono text-[11px]">{{ $log->ip_address }}</td>
-                                    <td class="py-2.5 px-3">
+                                    <td class="py-3 px-4 font-semibold text-slate-800 dark:text-zinc-200">{{ $log->email }}</td>
+                                    <td class="py-3 px-4">{{ $log->ip_address }}</td>
+                                    <td class="py-3 px-4">
                                         @if ($log->status === 'success')
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 font-semibold text-[11px]">Berhasil</span>
+                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">Berhasil</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 font-semibold text-[11px]">Gagal</span>
+                                            <span class="px-2.5 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold text-[11px]">Gagal</span>
                                         @endif
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="py-6 text-center text-zinc-500">Belum ada riwayat login tercatat.</td>
+                                    <td colspan="4" class="py-6 text-center text-slate-500">Belum ada riwayat login tercatat.</td>
                                 </tr>
                             @endforelse
                         </tbody>
