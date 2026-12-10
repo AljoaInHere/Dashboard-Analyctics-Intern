@@ -153,6 +153,27 @@ class DashboardAnalytics extends Component
             fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv']);
     }
+    public function deleteUser(int $userId): void
+    {
+        if (! $this->isAdmin()) {
+            abort(403, 'Akses ditolak. Hanya Administrator yang dapat menghapus akun.');
+        }
+
+        if (auth()->id() === $userId) {
+            session()->flash('rbac_error', 'Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif.');
+            return;
+        }
+
+        $user = User::find($userId);
+        if ($user) {
+            $deletedEmail = $user->email;
+            $user->roles()->detach();
+            \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $userId)->delete();
+            $user->delete();
+            session()->flash('rbac_status', "Akun {$deletedEmail} berhasil dihapus permanen dan harus mendaftar ulang.");
+        }
+    }
+
 
     public function render()
     {

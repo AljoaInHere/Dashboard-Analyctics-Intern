@@ -56,6 +56,37 @@
     @media (min-width: 1024px) {
         .sie-triple-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
+
+    /* Paksa kontras tinggi pada semua teks ApexCharts (Donut Center Label, Legend, Axis) */
+    .apexcharts-datalabel-label {
+        fill: #64748b !important;
+        font-weight: 600 !important;
+    }
+    .apexcharts-datalabel-value {
+        fill: #0f172a !important;
+        font-weight: 800 !important;
+    }
+    .apexcharts-legend-text {
+        color: #334155 !important;
+        font-weight: 600 !important;
+    }
+    .apexcharts-xaxis-label, .apexcharts-yaxis-label {
+        fill: #64748b !important;
+    }
+
+    /* Override otomatis saat Dark Mode aktif */
+    html.dark .apexcharts-datalabel-label {
+        fill: #a1a1aa !important;
+    }
+    html.dark .apexcharts-datalabel-value {
+        fill: #ffffff !important;
+    }
+    html.dark .apexcharts-legend-text {
+        color: #e4e4e7 !important;
+    }
+    html.dark .apexcharts-xaxis-label, html.dark .apexcharts-yaxis-label {
+        fill: #a1a1aa !important;
+    }
 </style>
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])
